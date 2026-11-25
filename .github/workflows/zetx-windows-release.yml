@@ -1,0 +1,66 @@
+name: ZetX Windows Release
+
+on:
+  push:
+    tags:
+      - "zetx-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    env:
+      CARGO_TERM_COLOR: always
+      RUST_BACKTRACE: "1"
+      ZED_RELEASE_CHANNEL: stable
+      RELEASE_CHANNEL: stable
+    steps:
+      - name: Check out ZetX
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install Inno Setup
+        shell: powershell
+        run: choco install innosetup --no-progress --yes
+
+      - name: Build the ZetX installer
+        shell: powershell
+        run: |
+          $env:ZED_WORKSPACE = (Get-Location).Path
+          $env:CI = "true"
+          $env:ZETX_UPDATE_MANIFEST_URL = "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download/zetx-update.json"
+          .\script\bundle-windows.ps1 -Architecture x86_64
+
+      - name: Write the update manifest
+        shell: powershell
+        run: |
+          $metadata = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
+          $version = $metadata.packages | Where-Object { $_.name -eq "zed" } | Select-Object -ExpandProperty version
+          $releaseUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/ZetX-x86_64.exe"
+          @{ version = $version; url = $releaseUrl } |
+            ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM "target/zetx-update.json"
+
+      - name: Build the lightweight downloader
+        shell: powershell
+        run: |
+          $downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/ZetX-x86_64.exe"
+          .\installer\build-installer.ps1 -Force -DownloadUrl $downloadUrl
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            "target/ZetX-x86_64.exe" \
+            "target/zetx-update.json" \
+            "installer/ZetXInstaller.exe" \
+            --title "ZetX ${{ github.ref_name }}" \
+            --generate-notes
