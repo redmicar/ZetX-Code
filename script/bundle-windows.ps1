@@ -40,9 +40,32 @@ function Get-VSArch {
     }
 }
 
+$vswhereCandidates = @(
+    (Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"),
+    (Join-Path $env:ProgramFiles "Microsoft Visual Studio\Installer\vswhere.exe")
+)
+$vswhere = $vswhereCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $vswhere) {
+    throw "Visual Studio Installer (vswhere.exe) was not found. Install the MSVC toolchain before bundling ZetX."
+}
+
+$vsInstallPath = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1).Trim()
+if ([string]::IsNullOrWhiteSpace($vsInstallPath)) {
+    throw "No Visual Studio installation with the MSVC build tools was found."
+}
+
+$launchVsDevShell = Join-Path $vsInstallPath "Common7\Tools\Launch-VsDevShell.ps1"
+if (-not (Test-Path -LiteralPath $launchVsDevShell)) {
+    throw "Launch-VsDevShell.ps1 was not found under $vsInstallPath."
+}
+
 Push-Location
-& "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1" -Arch (Get-VSArch -Arch $Architecture) -HostArch (Get-VSArch -Arch $OSArchitecture)
+& $launchVsDevShell -Arch (Get-VSArch -Arch $Architecture) -HostArch (Get-VSArch -Arch $OSArchitecture)
+$devShellExitCode = $LASTEXITCODE
 Pop-Location
+if ($devShellExitCode -and $devShellExitCode -ne 0) {
+    throw "Visual Studio developer shell failed to initialize with exit code $devShellExitCode."
+}
 
 $target = "$Architecture-pc-windows-msvc"
 
