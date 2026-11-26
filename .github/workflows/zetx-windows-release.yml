@@ -30,6 +30,25 @@ jobs:
         shell: powershell
         run: choco install innosetup --no-progress --yes
 
+      - name: Write the update manifest
+        shell: pwsh
+        run: |
+          $metadataJson = cargo metadata --no-deps --format-version 1
+          if ($LASTEXITCODE -ne 0) { throw "Cargo metadata failed with exit code $LASTEXITCODE." }
+          $metadata = $metadataJson | ConvertFrom-Json
+          $version = $metadata.packages | Where-Object { $_.name -eq "zed" } | Select-Object -ExpandProperty version
+          if (-not $version) { throw "The Zed package version was not found." }
+          $releaseUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/ZetX-x86_64.exe"
+          New-Item -ItemType Directory -Path target -Force | Out-Null
+          @{ version = $version; url = $releaseUrl } |
+            ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM "target/zetx-update.json"
+
+      - name: Build the lightweight downloader
+        shell: pwsh
+        run: |
+          $downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/ZetX-x86_64.exe"
+          .\installer\build-installer.ps1 -Force -DownloadUrl $downloadUrl
+
       - name: Build the ZetX installer
         shell: powershell
         run: |
@@ -37,21 +56,6 @@ jobs:
           $env:CI = "true"
           $env:ZETX_UPDATE_MANIFEST_URL = "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download/zetx-update.json"
           .\script\bundle-windows.ps1 -Architecture x86_64
-
-      - name: Write the update manifest
-        shell: powershell
-        run: |
-          $metadata = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
-          $version = $metadata.packages | Where-Object { $_.name -eq "zed" } | Select-Object -ExpandProperty version
-          $releaseUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/ZetX-x86_64.exe"
-          @{ version = $version; url = $releaseUrl } |
-            ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM "target/zetx-update.json"
-
-      - name: Build the lightweight downloader
-        shell: powershell
-        run: |
-          $downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/ZetX-x86_64.exe"
-          .\installer\build-installer.ps1 -Force -DownloadUrl $downloadUrl
 
       - name: Publish the release
         shell: bash
