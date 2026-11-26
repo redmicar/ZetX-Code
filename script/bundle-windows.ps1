@@ -140,6 +140,9 @@ function BuildZedAndItsFriends {
     Write-Output "Building Zed and its friends, for channel: $channel"
     # Build zed.exe, cli.exe and auto-update-helper.exe
     cargo --config .cargo/bundle-config.toml build --release --package zed --package cli --package auto_update_helper --target $target
+    if ($LASTEXITCODE -ne 0) {
+        throw "The ZetX application build failed with exit code $LASTEXITCODE."
+    }
     Copy-Item -Path ".\$CargoOutDir\zed.exe" -Destination "$innoDir\ZetX.exe" -Force
     Copy-Item -Path ".\$CargoOutDir\cli.exe" -Destination "$innoDir\cli.exe" -Force
     Copy-Item -Path ".\$CargoOutDir\auto-update-helper.exe" -Destination "$innoDir\auto_update_helper.exe" -Force
@@ -154,6 +157,9 @@ function BuildZedAndItsFriends {
         default {
             cargo --config .cargo/bundle-config.toml build --release --package explorer_command_injector --target $target
         }
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "The ZetX explorer integration build failed with exit code $LASTEXITCODE."
     }
     Copy-Item -Path ".\$CargoOutDir\explorer_command_injector.dll" -Destination "$innoDir\zed_explorer_command_injector.dll" -Force
 }

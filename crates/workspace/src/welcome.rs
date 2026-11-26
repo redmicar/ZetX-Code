@@ -406,7 +406,7 @@ impl Render for WelcomePage {
 
         let zetx_logo = Arc::new(Image::from_bytes(
             ImageFormat::Png,
-            include_bytes!("../../assets/icons/logo.png").to_vec(),
+            include_bytes!("../../../assets/icons/logo.png").to_vec(),
         ));
 
         h_flex()
