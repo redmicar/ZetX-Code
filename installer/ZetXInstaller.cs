@@ -24,6 +24,7 @@ internal static class ZetXInstaller
         var downloadPath = Path.Combine(Path.GetTempPath(), "ZetXSetup.exe");
         try
         {
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
             using (var client = new WebClient())
             {
                 client.DownloadFile(downloadUrl, downloadPath);
