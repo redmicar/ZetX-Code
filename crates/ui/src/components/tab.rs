@@ -109,7 +109,7 @@ impl ParentElement for Tab {
 impl RenderOnce for Tab {
     #[allow(refining_impl_trait)]
     fn render(self, _: &mut Window, cx: &mut App) -> Stateful<Div> {
-        let (text_color, tab_bg, _tab_hover_bg, _tab_active_bg) = match self.selected {
+        let (text_color, tab_bg, tab_hover_bg, tab_active_bg) = match self.selected {
             false => (
                 cx.theme().colors().text_muted,
                 cx.theme().colors().tab_inactive_background,
@@ -143,7 +143,10 @@ impl RenderOnce for Tab {
 
         self.div
             .h(Tab::container_height(cx))
+            .rounded_t_md()
             .bg(tab_bg)
+            .hover(|style| style.bg(tab_hover_bg))
+            .active(|style| style.bg(tab_active_bg))
             .border_color(cx.theme().colors().border)
             .map(|this| match self.position {
                 TabPosition::First => {

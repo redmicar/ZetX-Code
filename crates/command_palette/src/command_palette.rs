@@ -188,6 +188,8 @@ impl Render for CommandPalette {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .key_context("CommandPalette")
+            .rounded_lg()
+            .overflow_hidden()
             .on_action(cx.listener(Self::remove_selected))
             .child(self.picker.clone())
     }
