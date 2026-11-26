@@ -6282,7 +6282,8 @@ impl ProjectPanel {
                 },
             )
             .cursor_pointer()
-            .rounded_none()
+            .mx_1()
+            .rounded_md()
             .bg(bg_color)
             .border_1()
             .border_r_2()

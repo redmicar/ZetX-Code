@@ -11,7 +11,7 @@
     "light": "One Light",
     "dark": "ZetX Carbon",
   },
-  "icon_theme": "Zed (Default)",
+  "icon_theme": "Material Icon Theme",
   // The name of a base set of key bindings to use.
   // This setting can take the following values:
   //
@@ -881,7 +881,7 @@
   "resize_all_panels_in_dock": ["left"],
   "project_panel": {
     // Whether to show the project panel button in the status bar
-    "button": true,
+    "button": false,
     // Whether to hide the gitignore entries in the project panel.
     "hide_gitignore": false,
     // Delay in milliseconds before tooltips appear for project panel titles.
@@ -889,9 +889,9 @@
     // Default width of the project panel.
     "default_width": 240,
     // Where to dock the project panel. Can be 'left' or 'right'.
-    "dock": "right",
+    "dock": "left",
     // Spacing between worktree entries in the project panel. Can be 'comfortable' or 'standard'.
-    "entry_spacing": "comfortable",
+    "entry_spacing": "standard",
     // Whether to show file icons in the project panel.
     "file_icons": true,
     // What to show for directories in the project panel.
@@ -1093,9 +1093,9 @@
     // Show "relative" or "absolute" dates in commit history.
     "date_style": "relative",
     // Whether to show the git panel button in the status bar.
-    "button": true,
+    "button": false,
     // Where to dock the git panel. Can be 'left' or 'right'.
-    "dock": "right",
+    "dock": "left",
     // Default width of the git panel.
     "default_width": 360,
     // Style of the git status indicator in the panel.
@@ -2075,7 +2075,7 @@
     // Whether to show the cursor position button in the status bar.
     "cursor_position_button": true,
     // Whether to show active line endings button in the status bar.
-    "line_endings_button": false,
+    "line_endings_button": true,
     // Control when to show the active encoding in the status bar.
     "active_encoding_button": "non_utf8",
     // Whether to show an indicator while multi-stroke input is pending.
@@ -2402,6 +2402,7 @@
   // and change the value to `false`.
   "auto_install_extensions": {
     "html": true,
+    "material-icon-theme": true,
   },
   // Whether to suggest installing extensions based on the files you open.
   "suggest_extensions": true,

@@ -10094,6 +10094,51 @@ impl Render for DraggedDock {
     }
 }
 
+impl Workspace {
+    fn activity_rail(&self, window: &Window, cx: &App) -> Stateful<Div> {
+        fn button(label: &'static str, icon: IconName, action: impl Action) -> IconButton {
+            IconButton::new(label, icon)
+                .aria_label(label)
+                .tab_index(0isize)
+                .tooltip(ui::Tooltip::text(label))
+                .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx))
+        }
+
+        let panel_visible = |name| {
+            [&self.left_dock, &self.right_dock, &self.bottom_dock]
+                .into_iter()
+                .any(|dock| {
+                    let dock = dock.read(cx);
+                    dock.is_open()
+                        && dock.active_panel().is_some_and(|panel| panel.persistent_name() == name)
+                })
+        };
+        let colors = cx.theme().colors();
+        v_flex()
+            .id("workspace-activity-rail")
+            .role(gpui::Role::Toolbar)
+            .aria_label("Workspace navigation")
+            .tab_group()
+            .w(if window.viewport_size().width < px(640.) { px(32.) } else { px(40.) })
+            .flex_none()
+            .h_full()
+            .items_center()
+            .py_2()
+            .gap_1()
+            .bg(colors.panel_background)
+            .border_r_1()
+            .border_color(colors.border_variant)
+            .child(button("Explorer", IconName::Folder, zed_actions::project_panel::ToggleFocus)
+                .toggle_state(panel_visible("Project Panel")))
+            .child(button("Search", IconName::MagnifyingGlass, DeploySearch::default()))
+            .child(button("Source Control", IconName::GitBranch, zed_actions::git_panel::ToggleFocus)
+                .toggle_state(panel_visible("GitPanel")))
+            .child(button("Extensions", IconName::Blocks, zed_actions::Extensions::default()))
+            .child(div().flex_1())
+            .child(button("Settings", IconName::Settings, zed_actions::OpenSettings))
+    }
+}
+
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         static FIRST_PAINT: AtomicBool = AtomicBool::new(true);
@@ -10596,7 +10641,15 @@ impl Render for Workspace {
                                     }
                                 })
                             }))
-                            .children(self.render_notifications(window, cx)),
+                            .children(self.render_notifications(window, cx))
+                            .map(|body| {
+                                h_flex()
+                                    .w_full()
+                                    .flex_1()
+                                    .min_h_0()
+                                    .child(self.activity_rail(window, cx))
+                                    .child(body.h_full().min_w_0())
+                            }),
                     )
                     .when(self.status_bar_visible(cx), |parent| {
                         parent.child(self.status_bar.clone())

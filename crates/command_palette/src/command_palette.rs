@@ -18,7 +18,7 @@ use command_palette_settings::CommandPaletteSettings;
 
 use fuzzy_nucleo::{StringMatch, StringMatchCandidate};
 use gpui::{
-    Action, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable, MouseButton,
+    Action, Animation, AnimationExt, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable, MouseButton,
     ParentElement, Render, Styled, Task, TaskExt, WeakEntity, Window, actions,
 };
 use persistence::CommandPaletteDB;
@@ -186,12 +186,23 @@ impl Focusable for CommandPalette {
 
 impl Render for CommandPalette {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        v_flex()
+        let palette = v_flex()
             .key_context("CommandPalette")
-            .rounded_lg()
+            .rounded(px(18.))
             .overflow_hidden()
             .on_action(cx.listener(Self::remove_selected))
-            .child(self.picker.clone())
+            .child(self.picker.clone());
+        if cx.reduce_motion() {
+            palette.into_any_element()
+        } else {
+            palette
+                .with_animation(
+                    "command-palette-opening",
+                    Animation::new(Duration::from_millis(160)).with_easing(gpui::ease_out_quint()),
+                    |surface, progress| surface.opacity(0.75 + 0.25 * progress),
+                )
+                .into_any_element()
+        }
     }
 }
 

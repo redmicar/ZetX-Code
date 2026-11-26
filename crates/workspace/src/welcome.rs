@@ -239,6 +239,7 @@ impl<const COLS: usize> Section<COLS> {
 }
 
 pub struct WelcomePage {
+    logo: Arc<Image>,
     workspace: WeakEntity<Workspace>,
     focus_handle: FocusHandle,
     fallback_to_recent_projects: bool,
@@ -279,6 +280,10 @@ impl WelcomePage {
         }
 
         WelcomePage {
+            logo: Arc::new(Image::from_bytes(
+                ImageFormat::Png,
+                include_bytes!("../../../assets/icons/logo.png").to_vec(),
+            )),
             workspace,
             focus_handle,
             fallback_to_recent_projects,
@@ -404,11 +409,6 @@ impl Render for WelcomePage {
             "Welcome to ZetX"
         };
 
-        let zetx_logo = Arc::new(Image::from_bytes(
-            ImageFormat::Png,
-            include_bytes!("../../../assets/icons/logo.png").to_vec(),
-        ));
-
         h_flex()
             .key_context("Welcome")
             .track_focus(&self.focus_handle(cx))
@@ -433,15 +433,8 @@ impl Render for WelcomePage {
                             .justify_center()
                             .mb_4()
                             .gap_4()
-                            .child(img(zetx_logo).size_16().flex_none())
-                            .child(
-                                v_flex().child(Headline::new(welcome_label)).child(
-                                    Label::new("The editor for what's next")
-                                        .size(LabelSize::Small)
-                                        .color(Color::Muted)
-                                        .italic(),
-                                ),
-                            ),
+                            .child(img(self.logo.clone()).size_16().flex_none())
+                            .child(Headline::new(welcome_label)),
                     )
                     .child(first_section.render(Default::default(), &self.focus_handle))
                     .child(second_section)

@@ -1,11 +1,19 @@
-use gpui::{App, Styled, hsla};
+use gpui::{App, Styled, hsla, px};
 
 use crate::ElevationIndex;
 use crate::prelude::*;
 
+fn surface_radius(index: ElevationIndex) -> gpui::Pixels {
+    px(match index {
+        ElevationIndex::ModalSurface => 18.,
+        ElevationIndex::ElevatedSurface => 14.,
+        _ => 12.,
+    })
+}
+
 fn elevated<E: Styled>(this: E, cx: &App, index: ElevationIndex) -> E {
     this.bg(cx.theme().colors().elevated_surface_background)
-        .rounded_lg()
+        .rounded(surface_radius(index))
         .border_1()
         .border_color(cx.theme().colors().border_variant)
         .shadow(index.shadow(cx))
@@ -13,7 +21,7 @@ fn elevated<E: Styled>(this: E, cx: &App, index: ElevationIndex) -> E {
 
 fn elevated_borderless<E: Styled>(this: E, cx: &mut App, index: ElevationIndex) -> E {
     this.bg(cx.theme().colors().elevated_surface_background)
-        .rounded_lg()
+        .rounded(surface_radius(index))
         .shadow(index.shadow(cx))
 }
 

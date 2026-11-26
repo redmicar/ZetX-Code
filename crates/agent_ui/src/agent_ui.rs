@@ -649,7 +649,13 @@ pub(crate) fn humanize_token_count(count: u64) -> String {
     }
 }
 
-/// Initializes the `agent` crate.
+pub fn init_workspace_stores(cx: &mut App) {
+    agent::ThreadStore::init_global(cx);
+    prompt_store::init(cx);
+    thread_metadata_store::init(cx);
+    terminal_thread_metadata_store::init(cx);
+}
+
 pub fn init(
     fs: Arc<dyn Fs>,
     prompt_builder: Arc<PromptBuilder>,
@@ -658,8 +664,7 @@ pub fn init(
     is_eval: bool,
     cx: &mut App,
 ) {
-    agent::ThreadStore::init_global(cx);
-    prompt_store::init(cx);
+    init_workspace_stores(cx);
 
     cx.set_global(agent_skills::SkillsUpdatedHook(std::rc::Rc::new(|cx| {
         let workspaces: Vec<_> = workspace::AppState::global(cx)
@@ -687,8 +692,6 @@ pub fn init(
     }
     agent_panel::init(cx);
     context_server_configuration::init(language_registry, fs.clone(), cx);
-    thread_metadata_store::init(cx);
-    terminal_thread_metadata_store::init(cx);
 
     inline_assistant::init(fs.clone(), prompt_builder.clone(), cx);
     terminal_inline_assistant::init(fs.clone(), prompt_builder, cx);
