@@ -40,6 +40,8 @@ pub use multi_workspace::{
 pub use path_list::{PathList, SerializedPathList};
 pub use remote::RemoteConnectionIdentity;
 pub use toast_layer::{ToastAction, ToastLayer, ToastView};
+#[cfg(target_os = "windows")]
+mod zetx_link;
 
 use agent_settings::AgentSettings;
 use anyhow::{Context as _, Result, anyhow};
@@ -1669,6 +1671,8 @@ pub struct Workspace {
     status_bar: Entity<StatusBar>,
     pub(crate) modal_layer: Entity<ModalLayer>,
     toast_layer: Entity<ToastLayer>,
+    #[cfg(target_os = "windows")]
+    zetx_link: Entity<zetx_link::ZetxLink>,
     titlebar_item: Option<AnyView>,
     window_tabs_item: Option<AnyView>,
     titlebar_focus_handle: FocusHandle,
@@ -2166,6 +2170,8 @@ impl Workspace {
             status_bar,
             modal_layer,
             toast_layer,
+            #[cfg(target_os = "windows")]
+            zetx_link: cx.new(zetx_link::ZetxLink::new),
             titlebar_item: None,
             window_tabs_item: None,
             titlebar_focus_handle: cx.focus_handle(),
@@ -10257,6 +10263,11 @@ impl Render for Workspace {
                     .flex_1()
                     .flex()
                     .flex_col()
+                    .map(|parent| {
+                        #[cfg(target_os = "windows")]
+                        let parent = parent.child(self.zetx_link.clone());
+                        parent
+                    })
                     .child(
                         div()
                             .id("workspace")
