@@ -295,7 +295,7 @@ function BuildInstaller {
             $appExeName = "ZetX"
             $regValueName = "ZetX"
             $appUserId = "ZedIndustries.Zed"
-            $appShellNameShort = "Z&ed"
+            $appShellNameShort = "Zet&X"
             $appAppxFullName = "ZedIndustries.Zed_1.0.0.0_neutral__japxn1gcva8rg"
         }
         "preview" {
@@ -309,7 +309,7 @@ function BuildInstaller {
             $appExeName = "ZetX"
             $regValueName = "ZetXPreview"
             $appUserId = "ZedIndustries.Zed.Preview"
-            $appShellNameShort = "Z&ed Preview"
+            $appShellNameShort = "Zet&X"
             $appAppxFullName = "ZedIndustries.Zed.Preview_1.0.0.0_neutral__japxn1gcva8rg"
         }
         "nightly" {
@@ -323,7 +323,7 @@ function BuildInstaller {
             $appExeName = "ZetX"
             $regValueName = "ZetXNightly"
             $appUserId = "ZedIndustries.Zed.Nightly"
-            $appShellNameShort = "Z&ed Editor Nightly"
+            $appShellNameShort = "Zet&X"
             $appAppxFullName = "ZedIndustries.Zed.Nightly_1.0.0.0_neutral__japxn1gcva8rg"
         }
         "dev" {
@@ -337,7 +337,7 @@ function BuildInstaller {
             $appExeName = "ZetX"
             $regValueName = "ZetXDev"
             $appUserId = "ZedIndustries.Zed.Dev"
-            $appShellNameShort = "Z&ed Dev"
+            $appShellNameShort = "Zet&X"
             $appAppxFullName = "ZedIndustries.Zed.Dev_1.0.0.0_neutral__japxn1gcva8rg"
         }
         default {

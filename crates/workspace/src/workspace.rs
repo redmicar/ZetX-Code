@@ -9092,7 +9092,7 @@ impl Workspace {
             .flex()
             .overflow_hidden()
             .flex_none()
-            .when(dock_is_open && cx.theme().name.as_ref() == "ZetX Carbon", |this| {
+            .when(dock_is_open, |this| {
                 this.rounded(px(18.)).map(|this| match position {
                     DockPosition::Left => this.mr_2(),
                     DockPosition::Right => this.ml_2(),
@@ -9306,12 +9306,10 @@ impl Workspace {
                 this.track_focus(&self.region_focus_handles.editor)
             })
             .size_full()
-            .when(cx.theme().name.as_ref() == "ZetX Carbon", |this| {
-                this.rounded(px(18.))
-                    .overflow_hidden()
-                    .border_1()
-                    .border_color(cx.theme().colors().border_variant)
-            })
+            .rounded(px(18.))
+            .overflow_hidden()
+            .border_1()
+            .border_color(cx.theme().colors().border_variant)
             .child(self.center.render(
                 self.zoomed.as_ref(),
                 self.maximized_pane.as_ref(),
@@ -10144,20 +10142,13 @@ impl Workspace {
             .items_center()
             .py_2()
             .gap_1()
-            .bg(colors.panel_background)
-            .when_else(
-                cx.theme().name.as_ref() == "ZetX Carbon",
-                |this| {
-                    this.rounded(px(14.))
-                        .border_1()
-                        .bg(gpui::linear_gradient(
-                            0.,
-                            gpui::linear_color_stop(colors.panel_background, 0.),
-                            gpui::linear_color_stop(colors.elevated_surface_background, 1.),
-                        ))
-                },
-                |this| this.border_r_1(),
-            )
+            .rounded(px(14.))
+            .border_1()
+            .bg(gpui::linear_gradient(
+                0.,
+                gpui::linear_color_stop(colors.panel_background, 0.),
+                gpui::linear_color_stop(colors.elevated_surface_background, 1.),
+            ))
             .border_color(colors.border_variant)
             .child(button("Explorer", IconName::Folder, zed_actions::project_panel::ToggleFocus)
                 .toggle_state(panel_visible("Project Panel")))
@@ -10211,7 +10202,6 @@ impl Render for Workspace {
         let ui_font = theme_settings::setup_ui_font(window, cx);
 
         let theme = cx.theme().clone();
-        let glass = theme.name.as_ref() == "ZetX Carbon";
         let colors = theme.colors();
         let notification_entities = self
             .notifications
@@ -10239,7 +10229,7 @@ impl Render for Workspace {
             .justify_start()
             .items_start()
             .text_color(colors.text)
-            .when(glass, |this| this.bg(colors.background))
+            .bg(colors.background)
             .overflow_hidden()
             // Expose the title bar as an ARIA toolbar so region navigation
             // (FocusNextPart) can reach the top bar's controls and assistive
@@ -10248,12 +10238,13 @@ impl Render for Workspace {
             // the ARIA toolbar pattern), Tab steps through them, and arrow keys
             // move between them once focus is inside.
             .when_some(self.titlebar_item.clone(), |this, item| {
-                let item = div().w_full().when(glass, |this| {
-                    this.rounded(px(15.))
-                        .overflow_hidden()
-                        .border_1()
-                        .border_color(colors.border_variant)
-                }).child(item);
+                let item = div()
+                    .w_full()
+                    .rounded(px(15.))
+                    .overflow_hidden()
+                    .border_1()
+                    .border_color(colors.border_variant)
+                    .child(item);
                 this.child(
                     div()
                         .id("titlebar-region")
@@ -10280,7 +10271,8 @@ impl Render for Workspace {
                             },
                         ))
                         .w_full()
-                        .when(glass, |this| this.px_2().pt_2())
+                        .px_2()
+                        .pt_2()
                         .child(item),
                 )
             })
@@ -10312,7 +10304,6 @@ impl Render for Workspace {
                             .flex()
                             .flex_col()
                             .overflow_hidden()
-                            .when(!glass, |this| this.border_t_1().border_b_1())
                             .border_color(colors.border)
                             .child({
                                 let this = cx.entity();
@@ -10691,7 +10682,8 @@ impl Render for Workspace {
                                     .w_full()
                                     .flex_1()
                                     .min_h_0()
-                                    .when(glass, |this| this.p_2().gap_2())
+                                    .p_2()
+                                    .gap_2()
                                     .child(self.activity_rail(window, cx))
                                     .child(body.h_full().min_w_0())
                             }),
