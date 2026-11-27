@@ -120,6 +120,10 @@ impl gpui::Global for CrashHandler {}
 actions!(
     zed,
     [
+        SignInToCodex,
+        OpenCodexAgent,
+        SignInToClaudeCode,
+        OpenClaudeAgent,
         /// Hides the application window.
         Hide,
         /// Hides all other application windows.
@@ -749,6 +753,44 @@ fn initialize_panels(window: &mut Window, cx: &mut Context<Workspace>) -> Task<a
 }
 
 
+fn open_provider_terminal(
+    workspace: &mut Workspace,
+    title: &str,
+    executable: &str,
+    arguments: &[&str],
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
+    if !workspace.can_schedule_tasks(cx) || !workspace.project().read(cx).is_local() {
+        return;
+    }
+    let command_label = std::iter::once(executable)
+        .chain(arguments.iter().copied())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let terminal = workspace.spawn_in_terminal(
+            task::SpawnInTerminal {
+                id: task::TaskId(command_label.clone()),
+                full_label: title.to_owned(),
+                label: title.to_owned(),
+                command: Some(executable.to_owned()),
+                args: arguments.iter().map(|argument| (*argument).to_owned()).collect(),
+                command_label,
+                reveal: task::RevealStrategy::Always,
+                show_summary: true,
+                ..Default::default()
+            },
+            window,
+            cx,
+        );
+    cx.spawn(async move |_, _| {
+        if let Some(result) = terminal.await {
+            result.log_err();
+        }
+    })
+    .detach();
+}
+
 fn register_actions(
     app_state: Arc<AppState>,
     workspace: &mut Workspace,
@@ -756,6 +798,18 @@ fn register_actions(
     cx: &mut Context<Workspace>,
 ) {
     workspace
+        .register_action(|workspace, _: &SignInToCodex, window, cx| {
+            open_provider_terminal(workspace, "Sign in to OpenAI Codex", "codex", &["login"], window, cx);
+        })
+        .register_action(|workspace, _: &OpenCodexAgent, window, cx| {
+            open_provider_terminal(workspace, "Open Codex", "codex", &[], window, cx);
+        })
+        .register_action(|workspace, _: &SignInToClaudeCode, window, cx| {
+            open_provider_terminal(workspace, "Sign in to Claude Code", "claude", &["auth", "login"], window, cx);
+        })
+        .register_action(|workspace, _: &OpenClaudeAgent, window, cx| {
+            open_provider_terminal(workspace, "Open Claude Code", "claude", &[], window, cx);
+        })
         .register_action(|_, _: &OpenDocs, _, cx| cx.open_url(DOCS_URL))
         .register_action(|_, _: &OpenStatusPage, _, cx| cx.open_url(STATUS_URL))
         .register_action(|_, _: &GetMerch, _, cx| cx.open_url(MERCH_URL))

@@ -6648,7 +6648,8 @@ impl ProjectPanel {
                     })
                     .selectable(false)
                     .when(
-                        canonical_path.is_some()
+                        (kind.is_file() && !show_editor)
+                            || canonical_path.is_some()
                             || diagnostic_count.is_some()
                             || git_indicator.is_some(),
                         |this| {
@@ -6708,6 +6709,26 @@ impl ProjectPanel {
                                         this.child(git_indicator)
                                     })
                                     .when_some(symlink_element, |this, el| this.child(el))
+                                    .when(kind.is_file() && !show_editor, |this| {
+                                        this.child(
+                                            IconButton::new(("file-actions", entry_id.to_usize()), IconName::ChevronDown)
+                                                .icon_size(IconSize::Small)
+                                                .aria_label("File actions")
+                                                .tooltip(Tooltip::text("File actions"))
+                                                .on_click(cx.listener(move |panel, event: &gpui::ClickEvent, window, cx| {
+                                                    cx.stop_propagation();
+                                                    if !panel.marked_entries.contains(&selection) {
+                                                        panel.marked_entries.clear();
+                                                    }
+                                                    panel.deploy_context_menu(
+                                                        ContextMenuPlacement::AtMouse(event.position()),
+                                                        entry_id,
+                                                        window,
+                                                        cx,
+                                                    );
+                                                })),
+                                        )
+                                    })
                                     .into_any_element(),
                             )
                         },

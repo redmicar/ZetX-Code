@@ -1,13 +1,19 @@
 name: ZetX Windows Release
 
 on:
-  push:
-    tags:
-      - "zetx-v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "New release tag, for example zetx-v0.1.6"
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+concurrency:
+  group: zetx-windows-publish
+  cancel-in-progress: false
 
 jobs:
   windows:
@@ -17,14 +23,35 @@ jobs:
       RUST_BACKTRACE: "1"
       ZED_RELEASE_CHANNEL: stable
       RELEASE_CHANNEL: stable
+      ZETX_RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - name: Check out ZetX
         uses: actions/checkout@v4
+
+      - name: Validate release tag
+        shell: pwsh
+        run: |
+          if ($env:ZETX_RELEASE_TAG -cnotmatch '^zetx-v[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "Enter a release tag such as zetx-v0.1.6."
+          }
+          git ls-remote --exit-code --tags origin "refs/tags/$env:ZETX_RELEASE_TAG"
+          if ($LASTEXITCODE -eq 0) { throw "The release tag already exists." }
+          if ($LASTEXITCODE -ne 2) { throw "Could not check existing tags." }
+          exit 0
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: zetx-windows-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: zetx-windows-cargo-
 
       - name: Install Inno Setup
         shell: powershell
@@ -32,13 +59,23 @@ jobs:
 
       - name: Write the update manifest
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $metadataJson = cargo metadata --no-deps --format-version 1
           if ($LASTEXITCODE -ne 0) { throw "Cargo metadata failed with exit code $LASTEXITCODE." }
           $metadata = $metadataJson | ConvertFrom-Json
           $version = $metadata.packages | Where-Object { $_.name -eq "zed" } | Select-Object -ExpandProperty version
-          if (-not $version) { throw "The Zed package version was not found." }
-          $releaseUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/ZetX-x86_64.exe"
+          if (-not $version) { throw "The ZetX binary version was not found." }
+          $latestTag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq '.tagName'
+          if ($LASTEXITCODE -ne 0) { throw "Could not verify the last published ZetX version." }
+          $latestJson = gh release download $latestTag --repo $env:GITHUB_REPOSITORY --pattern zetx-update.json --output -
+          if ($LASTEXITCODE -ne 0) { throw "Could not read the last published update manifest." }
+          $latestVersion = ($latestJson | ConvertFrom-Json).version
+          if (-not $latestVersion -or [version]$version -le [version]$latestVersion) {
+            throw "Increase the ZetX binary version before publishing. Current: $version; published: $latestVersion."
+          }
+          $releaseUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:ZETX_RELEASE_TAG/ZetX-x86_64.exe"
           New-Item -ItemType Directory -Path target -Force | Out-Null
           @{ version = $version; url = $releaseUrl } |
             ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM "target/zetx-update.json"
@@ -46,7 +83,7 @@ jobs:
       - name: Build the lightweight downloader
         shell: pwsh
         run: |
-          $downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/ZetX-x86_64.exe"
+          $downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:ZETX_RELEASE_TAG/ZetX-x86_64.exe"
           .\installer\build-installer.ps1 -Force -DownloadUrl $downloadUrl
 
       - name: Build the ZetX installer
@@ -62,9 +99,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" \
+          gh release create "$ZETX_RELEASE_TAG" \
             "target/ZetX-x86_64.exe" \
             "target/zetx-update.json" \
             "installer/ZetXInstaller.exe" \
-            --title "ZetX ${{ github.ref_name }}" \
+            --target "$GITHUB_SHA" \
+            --title "ZetX $ZETX_RELEASE_TAG" \
             --generate-notes

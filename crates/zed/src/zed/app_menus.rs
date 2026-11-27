@@ -67,6 +67,12 @@ pub fn app_menus(cx: &mut App) -> Vec<Menu> {
             items: vec![
                 MenuItem::action("About ZetX", zed_actions::About),
                 MenuItem::action("Check for Updates", auto_update::Check),
+                MenuItem::submenu(Menu::new("Agents").items([
+                    MenuItem::action("Sign in to OpenAI Codex", super::SignInToCodex),
+                    MenuItem::action("Open Codex", super::OpenCodexAgent),
+                    MenuItem::action("Sign in to Claude Code", super::SignInToClaudeCode),
+                    MenuItem::action("Open Claude Code", super::OpenClaudeAgent),
+                ])),
                 MenuItem::separator(),
                 MenuItem::submenu(Menu::new("Settings").items([
                     MenuItem::action("Open Settings", zed_actions::OpenSettings),

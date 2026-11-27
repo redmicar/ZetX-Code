@@ -22740,7 +22740,7 @@ dependencies = [
 
 [[package]]
 name = "zed"
-version = "1.32.3"
+version = "1.32.4"
 dependencies = [
  "acp_thread",
  "acp_tools",
@@ -22881,6 +22881,7 @@ dependencies = [
  "system_specs",
  "tab_switcher",
  "tabular_data_preview",
+ "task",
  "tasks_ui",
  "telemetry",
  "telemetry_events",

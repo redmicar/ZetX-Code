@@ -302,7 +302,7 @@ function BuildInstaller {
             $appId = "{{F70E4811-D0E2-4D88-AC99-D63752799F95}"
             $appIconName = "app-icon-preview"
             $appName = "ZetX Preview"
-            $appDisplayName = "ZetX Preview"
+            $appDisplayName = "ZetX"
             $appSetupName = "ZetX-$Architecture"
             # The mutex name here should match the mutex name in crates\zed\src\zed\windows_only_instance.rs
             $appMutex = "Zed-Preview-Instance-Mutex"
@@ -316,7 +316,7 @@ function BuildInstaller {
             $appId = "{{1BDB21D3-14E7-433C-843C-9C97382B2FE0}"
             $appIconName = "app-icon-nightly"
             $appName = "ZetX Nightly"
-            $appDisplayName = "ZetX Nightly"
+            $appDisplayName = "ZetX"
             $appSetupName = "ZetX-$Architecture"
             # The mutex name here should match the mutex name in crates\zed\src\zed\windows_only_instance.rs
             $appMutex = "Zed-Nightly-Instance-Mutex"
@@ -330,7 +330,7 @@ function BuildInstaller {
             $appId = "{{8357632E-24A4-4F32-BA97-E575B4D1FE5D}"
             $appIconName = "app-icon-dev"
             $appName = "ZetX Dev"
-            $appDisplayName = "ZetX Dev"
+            $appDisplayName = "ZetX"
             $appSetupName = "ZetX-$Architecture"
             # The mutex name here should match the mutex name in crates\zed\src\zed\windows_only_instance.rs
             $appMutex = "Zed-Dev-Instance-Mutex"
