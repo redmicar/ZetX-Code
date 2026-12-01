@@ -29,20 +29,7 @@ pub mod welcome;
 pub mod workspace_error;
 mod workspace_settings;
 
-pub use dock::Panel;
-pub use multi_workspace::{
-    CloseWorkspaceSidebar, DraggedSidebar, FocusWorkspaceSidebar, MoveProjectDown,
-    MoveProjectToNewWindow, MoveProjectUp, MultiWorkspace, MultiWorkspaceEvent, NewThread,
-    NextProject, NextThread, PreviousProject, PreviousThread, ProjectGroup, ProjectGroupKey,
-    RemovalIntent, SerializedProjectGroupState, Sidebar, SidebarEvent, SidebarHandle,
-    SidebarRenderState, SidebarSide, ToggleWorkspaceSidebar, sidebar_side_context_menu,
-};
-pub use path_list::{PathList, SerializedPathList};
-pub use remote::RemoteConnectionIdentity;
-pub use toast_layer::{ToastAction, ToastLayer, ToastView};
 #[cfg(target_os = "windows")]
-mod zetx_link;
-
 use agent_settings::AgentSettings;
 use anyhow::{Context as _, Result, anyhow};
 use client::{
@@ -50,6 +37,7 @@ use client::{
     proto::{self, ErrorCode, PanelId, PeerId},
 };
 use collections::{HashMap, HashSet, TypeIdHashMap, hash_map};
+pub use dock::Panel;
 use dock::{Dock, DockPosition, PanelButtons, PanelHandle, RESIZE_HANDLE_SIZE};
 use fs::Fs;
 use futures::{
@@ -78,6 +66,13 @@ pub use item::{
 use itertools::Itertools;
 use language::{Buffer, LanguageRegistry, Rope, language_settings::all_language_settings};
 pub use modal_layer::*;
+pub use multi_workspace::{
+    CloseWorkspaceSidebar, DraggedSidebar, FocusWorkspaceSidebar, MoveProjectDown,
+    MoveProjectToNewWindow, MoveProjectUp, MultiWorkspace, MultiWorkspaceEvent, NewThread,
+    NextProject, NextThread, PreviousProject, PreviousThread, ProjectGroup, ProjectGroupKey,
+    RemovalIntent, SerializedProjectGroupState, Sidebar, SidebarEvent, SidebarHandle,
+    SidebarRenderState, SidebarSide, ToggleWorkspaceSidebar, sidebar_side_context_menu,
+};
 use node_runtime::NodeRuntime;
 use notifications::{
     DetachAndPromptErr, Notifications, dismiss_app_notification,
@@ -88,6 +83,7 @@ pub use pane_group::{
     ActivePaneDecorator, HANDLE_HITBOX_SIZE, Member, PaneAxis, PaneGroup, PaneRenderContext,
     SplitDirection,
 };
+pub use path_list::{PathList, SerializedPathList};
 pub use persistence::{
     RecentWorkspace, WorkspaceDb, dedupe_recent_workspaces, delete_unloaded_items,
     model::{
@@ -108,6 +104,7 @@ use project::{
     trusted_worktrees::{TrustedWorktrees, TrustedWorktreesEvent},
 };
 use release_channel::ReleaseChannel;
+pub use remote::RemoteConnectionIdentity;
 use remote::{
     RemoteClientDelegate, RemoteConnection, RemoteConnectionOptions,
     remote_client::ConnectionIdentifier,
@@ -119,6 +116,7 @@ use settings::{
     CenteredPaddingSettings, DefaultOpenBehavior, Settings, SettingsLocation, SettingsStore,
     update_settings_file,
 };
+pub use toast_layer::{ToastAction, ToastLayer, ToastView};
 
 use sqlez::{
     bindable::{Bind, Column, StaticColumnCount},
@@ -1672,7 +1670,6 @@ pub struct Workspace {
     pub(crate) modal_layer: Entity<ModalLayer>,
     toast_layer: Entity<ToastLayer>,
     #[cfg(target_os = "windows")]
-    zetx_link: Entity<zetx_link::ZetxLink>,
     titlebar_item: Option<AnyView>,
     window_tabs_item: Option<AnyView>,
     titlebar_focus_handle: FocusHandle,
@@ -2171,7 +2168,6 @@ impl Workspace {
             modal_layer,
             toast_layer,
             #[cfg(target_os = "windows")]
-            zetx_link: cx.new(zetx_link::ZetxLink::new),
             titlebar_item: None,
             window_tabs_item: None,
             titlebar_focus_handle: cx.focus_handle(),
@@ -10127,7 +10123,9 @@ impl Workspace {
                 .any(|dock| {
                     let dock = dock.read(cx);
                     dock.is_open()
-                        && dock.active_panel().is_some_and(|panel| panel.persistent_name() == name)
+                        && dock
+                            .active_panel()
+                            .is_some_and(|panel| panel.persistent_name() == name)
                 })
         };
         let colors = cx.theme().colors();
@@ -10136,7 +10134,11 @@ impl Workspace {
             .role(gpui::Role::Toolbar)
             .aria_label("Workspace navigation")
             .tab_group()
-            .w(if window.viewport_size().width < px(640.) { px(32.) } else { px(40.) })
+            .w(if window.viewport_size().width < px(640.) {
+                px(32.)
+            } else {
+                px(40.)
+            })
             .flex_none()
             .h_full()
             .items_center()
@@ -10150,14 +10152,49 @@ impl Workspace {
                 gpui::linear_color_stop(colors.elevated_surface_background, 1.),
             ))
             .border_color(colors.border_variant)
-            .child(button("Explorer", IconName::Folder, zed_actions::project_panel::ToggleFocus)
-                .toggle_state(panel_visible("Project Panel")))
-            .child(button("Search", IconName::MagnifyingGlass, DeploySearch::default()))
-            .child(button("Source Control", IconName::GitBranch, zed_actions::git_panel::ToggleFocus)
-                .toggle_state(panel_visible("GitPanel")))
-            .child(button("Extensions", IconName::Blocks, zed_actions::Extensions::default()))
+            .child(
+                button(
+                    "Explorer",
+                    IconName::Folder,
+                    zed_actions::project_panel::ToggleFocus,
+                )
+                .toggle_state(panel_visible("Project Panel")),
+            )
+            .child(button(
+                "Search",
+                IconName::MagnifyingGlass,
+                DeploySearch::default(),
+            ))
+            .child(
+                button(
+                    "Source Control",
+                    IconName::GitBranch,
+                    zed_actions::git_panel::ToggleFocus,
+                )
+                .toggle_state(panel_visible("GitPanel")),
+            )
+            .child(button(
+                "Extensions",
+                IconName::Blocks,
+                zed_actions::Extensions::default(),
+            ))
+            .child(div().my_1().w(px(20.)).h(px(1.)).bg(colors.border_variant))
+            .child(button(
+                "Claude Code",
+                IconName::AiClaude,
+                zed_actions::OpenClaudeAgent,
+            ))
+            .child(button(
+                "Codex",
+                IconName::AiOpenAi,
+                zed_actions::OpenCodexAgent,
+            ))
             .child(div().flex_1())
-            .child(button("Settings", IconName::Settings, zed_actions::OpenSettings))
+            .child(button(
+                "Settings",
+                IconName::Settings,
+                zed_actions::OpenSettings,
+            ))
     }
 }
 
@@ -10239,11 +10276,10 @@ impl Render for Workspace {
             // move between them once focus is inside.
             .when_some(self.titlebar_item.clone(), |this, item| {
                 let item = div()
+                    .relative()
                     .w_full()
                     .rounded(px(15.))
                     .overflow_hidden()
-                    .border_1()
-                    .border_color(colors.border_variant)
                     .child(item);
                 this.child(
                     div()
@@ -10289,11 +10325,6 @@ impl Render for Workspace {
                     .flex_1()
                     .flex()
                     .flex_col()
-                    .map(|parent| {
-                        #[cfg(target_os = "windows")]
-                        let parent = parent.child(self.zetx_link.clone());
-                        parent
-                    })
                     .child(
                         div()
                             .id("workspace")
@@ -11381,7 +11412,7 @@ pub fn join_channel(
                         let detail: SharedString = match err.error_code() {
                             ErrorCode::SignedOut => "Please sign in to continue.".into(),
                             ErrorCode::UpgradeRequired => concat!(
-                                "Your are running an unsupported version of Zed. ",
+                                "You are running an unsupported version of ZetX. ",
                                 "Please update to continue."
                             )
                             .into(),

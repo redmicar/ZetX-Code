@@ -36,7 +36,7 @@ use std::{
     any::Any,
     cmp, fmt, mem,
     num::NonZeroUsize,
-    path::PathBuf,
+    path::{Path, PathBuf},
     rc::Rc,
     sync::{
         Arc,
@@ -44,6 +44,7 @@ use std::{
     },
     time::Duration,
 };
+use task::{RevealStrategy, SaveStrategy, SpawnInTerminal, TaskId};
 use theme_settings::ThemeSettings;
 use ui::{
     ContextMenu, ContextMenuEntry, ContextMenuItem, DecoratedIcon, IconButtonShape, IconDecoration,
@@ -4328,11 +4329,35 @@ fn default_render_tab_bar_buttons(
         Some(_) => (false, pane.items_len() > 1),
         None => (false, false),
     };
+    let can_start = pane
+        .active_item()
+        .and_then(|item| item.project_path(cx))
+        .and_then(|project_path| {
+            pane.project
+                .upgrade()
+                .and_then(|project| project.read(cx).absolute_path(&project_path, cx))
+        })
+        .is_some_and(|path| active_file_command(&path).is_some());
     // Ideally we would return a vec of elements here to pass directly to the [TabBar]'s
     // `end_slot`, but due to needing a view here that isn't possible.
     let right_children = h_flex()
         // Instead we need to replicate the spacing from the [TabBar]'s `end_slot` here.
         .gap(DynamicSpacing::Base04.rems(cx))
+        .child(
+            Button::new("start-active-file", "Start")
+                .style(ButtonStyle::OutlinedGhost)
+                .label_size(LabelSize::Small)
+                .start_icon(Icon::new(IconName::PlayFilled).size(IconSize::XSmall))
+                .disabled(!can_start)
+                .tooltip(Tooltip::text(if can_start {
+                    "Run the active file"
+                } else {
+                    "Open a supported runnable file"
+                }))
+                .on_click(cx.listener(|pane, _, window, cx| {
+                    pane.start_active_file(window, cx);
+                })),
+        )
         .child(
             PopoverMenu::new("pane-tab-bar-popover-menu")
                 .trigger_with_tooltip(
@@ -4405,6 +4430,80 @@ fn default_render_tab_bar_buttons(
         .into_any_element()
         .into();
     (None, right_children)
+}
+
+fn active_file_command(path: &Path) -> Option<(&'static str, Vec<String>)> {
+    let file = path.to_string_lossy().into_owned();
+    let extension = path.extension()?.to_string_lossy().to_ascii_lowercase();
+    match extension.as_str() {
+        "py" => Some(("python", vec![file])),
+        "js" | "mjs" | "cjs" => Some(("node", vec![file])),
+        "ts" | "mts" | "cts" => Some(("npx", vec!["tsx".into(), file])),
+        "rb" => Some(("ruby", vec![file])),
+        "php" => Some(("php", vec![file])),
+        "go" => Some(("go", vec!["run".into(), file])),
+        "sh" => Some(("bash", vec![file])),
+        "ps1" => Some((
+            "powershell",
+            vec!["-NoProfile".into(), "-File".into(), file],
+        )),
+        _ => None,
+    }
+}
+
+impl Pane {
+    fn start_active_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(project_path) = self.active_item().and_then(|item| item.project_path(cx)) else {
+            return;
+        };
+        let Some(project) = self.project.upgrade() else {
+            return;
+        };
+        let Some(path) = project.read(cx).absolute_path(&project_path, cx) else {
+            return;
+        };
+        let Some((command, arguments)) = active_file_command(&path) else {
+            return;
+        };
+        let label = format!(
+            "Start {}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        );
+        let command_label = std::iter::once(command.to_owned())
+            .chain(arguments.iter().cloned())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let working_directory = path.parent().map(Path::to_path_buf);
+        let workspace = self.workspace.clone();
+        cx.spawn_in(window, async move |_, cx| {
+            Workspace::save_for_task(&workspace, SaveStrategy::Current, cx).await;
+            let terminal = workspace.update_in(cx, |workspace, window, cx| {
+                workspace.spawn_in_terminal(
+                    SpawnInTerminal {
+                        id: TaskId(command_label.clone()),
+                        full_label: label.clone(),
+                        label,
+                        command: Some(command.to_owned()),
+                        args: arguments,
+                        command_label,
+                        cwd: working_directory,
+                        reveal: RevealStrategy::Always,
+                        show_summary: true,
+                        show_command: true,
+                        save: SaveStrategy::Current,
+                        ..Default::default()
+                    },
+                    window,
+                    cx,
+                )
+            })?;
+            if let Some(result) = terminal.await {
+                result?;
+            }
+            anyhow::Ok(())
+        })
+        .detach_and_log_err(cx);
+    }
 }
 
 impl Focusable for Pane {

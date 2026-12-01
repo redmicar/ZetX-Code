@@ -49,8 +49,9 @@ use std::sync::Arc;
 use std::time::Duration;
 use theme::ActiveTheme;
 use ui::{
-    Avatar, ButtonLike, ContextMenu, ContextMenuEntry, IconWithIndicator, Indicator, PopoverMenu,
-    PopoverMenuHandle, TintColor, Tooltip, prelude::*, utils::platform_title_bar_height,
+    Avatar, ButtonLike, ContextMenu, ContextMenuEntry, IconButtonShape, IconWithIndicator,
+    Indicator, PopoverMenu, PopoverMenuHandle, TintColor, Tooltip, prelude::*,
+    utils::platform_title_bar_height,
 };
 use update_version::UpdateVersion;
 use util::ResultExt;
@@ -247,6 +248,96 @@ impl Render for TitleBar {
 
         let title_bar_settings = *TitleBarSettings::get_global(cx);
         let button_layout = title_bar_settings.button_layout;
+
+        if cfg!(target_os = "windows") {
+            let compact = window.viewport_size().width < px(860.);
+            let side_width = if compact { px(148.) } else { px(220.) };
+            let colors = cx.theme().colors();
+            let check_for_updates = if compact {
+                IconButton::new("zetx-check-updates", IconName::RotateCw)
+                    .shape(IconButtonShape::Square)
+                    .icon_size(IconSize::XSmall)
+                    .aria_label("Check for updates")
+                    .tooltip(Tooltip::text("Check for updates"))
+                    .on_click(|_, window, cx| {
+                        window.dispatch_action(Box::new(auto_update::Check), cx);
+                    })
+                    .into_any_element()
+            } else {
+                Button::new("zetx-check-updates", "Check for updates")
+                    .style(ButtonStyle::OutlinedGhost)
+                    .label_size(LabelSize::Small)
+                    .start_icon(Icon::new(IconName::RotateCw).size(IconSize::XSmall))
+                    .tooltip(Tooltip::text("Check for updates"))
+                    .on_click(|_, window, cx| {
+                        window.dispatch_action(Box::new(auto_update::Check), cx);
+                    })
+                    .into_any_element()
+            };
+            let header = h_flex()
+                .relative()
+                .size_full()
+                .rounded(px(14.))
+                .border_1()
+                .border_color(colors.border_variant)
+                .bg(gpui::linear_gradient(
+                    0.,
+                    gpui::linear_color_stop(colors.panel_background, 0.),
+                    gpui::linear_color_stop(colors.elevated_surface_background, 1.),
+                ))
+                .justify_between()
+                .child(
+                    h_flex()
+                        .w(side_width)
+                        .min_w_0()
+                        .overflow_hidden()
+                        .gap_2()
+                        .children(self.application_menu.clone())
+                        .child(
+                            h_flex()
+                                .gap_1p5()
+                                .child(
+                                    div()
+                                        .size(px(20.))
+                                        .rounded(px(6.))
+                                        .border_1()
+                                        .border_color(cx.theme().colors().border_variant)
+                                        .bg(cx.theme().colors().element_background)
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .child(
+                                            Label::new("X")
+                                                .size(LabelSize::XSmall)
+                                                .weight(gpui::FontWeight::BOLD),
+                                        ),
+                                )
+                                .when(!compact, |this| {
+                                    this.child(
+                                        Label::new("ZetX")
+                                            .size(LabelSize::Small)
+                                            .weight(gpui::FontWeight::SEMIBOLD),
+                                    )
+                                }),
+                        ),
+                )
+                .child(
+                    h_flex()
+                        .w(side_width)
+                        .flex_none()
+                        .gap_1()
+                        .pr_2()
+                        .justify_end()
+                        .child(self.update_version.clone())
+                        .child(check_for_updates),
+                );
+            self.platform_titlebar.update(cx, |titlebar, _| {
+                titlebar.set_button_layout(button_layout);
+                titlebar.set_children([header.into_any_element()]);
+            });
+            return self.platform_titlebar.clone().into_any_element();
+        }
+
         let is_git_enabled = ProjectSettings::get_global(cx).git.enabled.status;
 
         let show_menus = show_menus(cx);
@@ -1334,7 +1425,9 @@ impl TitleBar {
                                     .w_full()
                                     .gap_1()
                                     .justify_between()
-                                    .child(Label::new("Restart to update ZetX").color(Color::Accent))
+                                    .child(
+                                        Label::new("Restart to update ZetX").color(Color::Accent),
+                                    )
                                     .child(
                                         Icon::new(IconName::Download)
                                             .size(IconSize::Small)

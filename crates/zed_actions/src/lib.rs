@@ -81,6 +81,14 @@ actions!(
         OpenPerformanceProfiler,
         /// Opens the onboarding view.
         OpenOnboarding,
+        /// Opens Codex in an integrated project terminal.
+        OpenCodexAgent,
+        /// Starts the official Codex sign-in flow in an integrated terminal.
+        SignInToCodex,
+        /// Opens Claude Code in an integrated project terminal.
+        OpenClaudeAgent,
+        /// Starts the official Claude Code sign-in flow in an integrated terminal.
+        SignInToClaudeCode,
         /// Shows the auto-update notification for testing.
         ShowUpdateNotification,
     ]

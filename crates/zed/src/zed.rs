@@ -29,7 +29,6 @@ use editor::{Editor, MultiBuffer};
 use extension_host::ExtensionStore;
 use feature_flags::{FeatureFlagAppExt as _, PanicFeatureFlag};
 use fs::Fs;
-use futures::FutureExt as _;
 use futures::{StreamExt, channel::mpsc, select_biased};
 use git_ui::branch_diff::BranchDiffToolbar;
 use git_ui::commit_view::CommitViewToolbar;
@@ -40,11 +39,11 @@ use git_ui::staged_diff::StagedDiffToolbar;
 use git_ui::unstaged_diff::UnstagedDiffToolbar;
 use git_ui_core::file_diff_view::FileDiffStyleToolbar;
 use gpui::{
-    Action, App, AppContext as _, ClipboardItem, Context, DismissEvent,
-    Element, Entity, FocusHandle, Focusable, Image, ImageFormat, KeyBinding, ParentElement,
-    PathPromptOptions, PromptLevel, ReadGlobal, SharedString, Size, Task, TaskExt, TitlebarOptions,
-    UpdateGlobal, WeakEntity, Window, WindowBounds, WindowHandle, WindowKind, WindowOptions,
-    actions, image_cache, img, point, px, retain_all,
+    Action, App, AppContext as _, ClipboardItem, Context, DismissEvent, Element, Entity,
+    FocusHandle, Focusable, Image, ImageFormat, KeyBinding, ParentElement, PathPromptOptions,
+    PromptLevel, ReadGlobal, SharedString, Size, Task, TaskExt, TitlebarOptions, UpdateGlobal,
+    WeakEntity, Window, WindowBounds, WindowHandle, WindowKind, WindowOptions, actions,
+    image_cache, img, point, px, retain_all,
 };
 use image_viewer::ImageInfo;
 use language::Capability;
@@ -98,15 +97,16 @@ use vim_mode_setting::VimModeSetting;
 use workspace::notifications::{NotificationId, dismiss_app_notification, show_app_notification};
 
 use workspace::{
-    AppState, MultiWorkspace, NewFile, NewWindow, OpenLog, OpenPathPromptMode, Panel, Toast,
-    Workspace, WorkspaceSettings, create_and_open_local_file,
+    AppState, MultiWorkspace, NewFile, NewWindow, OpenLog, OpenPathPromptMode, Toast, Workspace,
+    WorkspaceSettings, create_and_open_local_file,
     notifications::simple_message_notification::MessageNotification, open_new,
 };
 use workspace::{CloseProject, CloseWindow, RestoreBanner, with_active_or_new_workspace};
 use workspace::{Pane, notifications::DetachAndPromptErr};
 use zed_actions::{
-    About, GetMerch, OpenAccountSettings, OpenBrowser, OpenDocs, OpenProjectTasks,
-    OpenServerSettings, OpenSettingsFile, OpenStatusPage, OpenZedUrl, Quit,
+    About, GetMerch, OpenAccountSettings, OpenBrowser, OpenClaudeAgent, OpenCodexAgent, OpenDocs,
+    OpenProjectTasks, OpenServerSettings, OpenSettingsFile, OpenStatusPage, OpenZedUrl, Quit,
+    SignInToClaudeCode, SignInToCodex,
 };
 
 const DOCS_URL: &str = "https://zed.dev/docs/";
@@ -120,10 +120,6 @@ impl gpui::Global for CrashHandler {}
 actions!(
     zed,
     [
-        SignInToCodex,
-        OpenCodexAgent,
-        SignInToClaudeCode,
-        OpenClaudeAgent,
         /// Hides the application window.
         Hide,
         /// Hides all other application windows.
@@ -499,7 +495,6 @@ pub fn initialize_workspace(app_state: Arc<AppState>, cx: &mut App) {
                 })
                 .unwrap_or(true)
         });
-
     })
     .detach();
 
@@ -752,7 +747,6 @@ fn initialize_panels(window: &mut Window, cx: &mut Context<Workspace>) -> Task<a
     })
 }
 
-
 fn open_provider_terminal(
     workspace: &mut Workspace,
     title: &str,
@@ -769,20 +763,23 @@ fn open_provider_terminal(
         .collect::<Vec<_>>()
         .join(" ");
     let terminal = workspace.spawn_in_terminal(
-            task::SpawnInTerminal {
-                id: task::TaskId(command_label.clone()),
-                full_label: title.to_owned(),
-                label: title.to_owned(),
-                command: Some(executable.to_owned()),
-                args: arguments.iter().map(|argument| (*argument).to_owned()).collect(),
-                command_label,
-                reveal: task::RevealStrategy::Always,
-                show_summary: true,
-                ..Default::default()
-            },
-            window,
-            cx,
-        );
+        task::SpawnInTerminal {
+            id: task::TaskId(command_label.clone()),
+            full_label: title.to_owned(),
+            label: title.to_owned(),
+            command: Some(executable.to_owned()),
+            args: arguments
+                .iter()
+                .map(|argument| (*argument).to_owned())
+                .collect(),
+            command_label,
+            reveal: task::RevealStrategy::Always,
+            show_summary: true,
+            ..Default::default()
+        },
+        window,
+        cx,
+    );
     cx.spawn(async move |_, _| {
         if let Some(result) = terminal.await {
             result.log_err();
@@ -2779,6 +2776,7 @@ mod tests {
     };
     use extension::ExtensionHostProxy;
     use fs::FakeFs;
+    use futures::FutureExt as _;
     use gpui::{
         Action, AnyWindowHandle, App, AssetSource, BorrowAppContext, Modifiers, OwnedMenuItem,
         TestAppContext, UpdateGlobal, VisualTestContext, WindowHandle, actions, point, px,

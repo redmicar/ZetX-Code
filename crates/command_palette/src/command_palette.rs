@@ -18,8 +18,9 @@ use command_palette_settings::CommandPaletteSettings;
 
 use fuzzy_nucleo::{StringMatch, StringMatchCandidate};
 use gpui::{
-    Action, Animation, AnimationExt, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable, MouseButton,
-    ParentElement, Render, Styled, Task, TaskExt, WeakEntity, Window, actions,
+    Action, Animation, AnimationExt, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle,
+    Focusable, MouseButton, ParentElement, Render, Styled, Task, TaskExt, WeakEntity, Window,
+    actions,
 };
 use persistence::CommandPaletteDB;
 use picker::Direction;

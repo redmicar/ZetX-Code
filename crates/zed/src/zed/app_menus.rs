@@ -68,10 +68,10 @@ pub fn app_menus(cx: &mut App) -> Vec<Menu> {
                 MenuItem::action("About ZetX", zed_actions::About),
                 MenuItem::action("Check for Updates", auto_update::Check),
                 MenuItem::submenu(Menu::new("Agents").items([
-                    MenuItem::action("Sign in to OpenAI Codex", super::SignInToCodex),
-                    MenuItem::action("Open Codex", super::OpenCodexAgent),
-                    MenuItem::action("Sign in to Claude Code", super::SignInToClaudeCode),
-                    MenuItem::action("Open Claude Code", super::OpenClaudeAgent),
+                    MenuItem::action("Sign in to OpenAI Codex", zed_actions::SignInToCodex),
+                    MenuItem::action("Open Codex", zed_actions::OpenCodexAgent),
+                    MenuItem::action("Sign in to Claude Code", zed_actions::SignInToClaudeCode),
+                    MenuItem::action("Open Claude Code", zed_actions::OpenClaudeAgent),
                 ])),
                 MenuItem::separator(),
                 MenuItem::submenu(Menu::new("Settings").items([
@@ -311,30 +311,6 @@ pub fn app_menus(cx: &mut App) -> Vec<Menu> {
                 MenuItem::action("View Telemetry", zed_actions::OpenTelemetryLog),
                 MenuItem::action("View Dependency Licenses", zed_actions::OpenLicenses),
                 MenuItem::action("Show Welcome", onboarding::ShowWelcome),
-                MenuItem::separator(),
-                MenuItem::action("File Bug Report...", zed_actions::feedback::FileBugReport),
-                MenuItem::action("Request Feature...", zed_actions::feedback::RequestFeature),
-                MenuItem::action("Email Us...", zed_actions::feedback::EmailZed),
-                MenuItem::separator(),
-                MenuItem::action(
-                    "Documentation",
-                    super::OpenBrowser {
-                        url: "https://zed.dev/docs".into(),
-                    },
-                ),
-                MenuItem::action("Zed Repository", feedback::OpenZedRepo),
-                MenuItem::action(
-                    "Zed Twitter",
-                    super::OpenBrowser {
-                        url: "https://twitter.com/zeddotdev".into(),
-                    },
-                ),
-                MenuItem::action(
-                    "Join the Team",
-                    super::OpenBrowser {
-                        url: "https://zed.dev/jobs".into(),
-                    },
-                ),
             ],
         },
     ]
